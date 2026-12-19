@@ -14,6 +14,7 @@ public class Program
         var builder = Host.CreateApplicationBuilder(args);
 
         builder.Services.AddTransient<IManifestBuilder, ManifestBuilder>();
+        builder.Services.AddTransient<IBackupService, BackupService>();
 
         using var host = builder.Build();
 
@@ -25,6 +26,7 @@ public class Program
         using var scope = host.Services.CreateScope();
 
         var builder = scope.ServiceProvider.GetRequiredService<IManifestBuilder>();
+        var backupService = scope.ServiceProvider.GetRequiredService<IBackupService>();
 
         var manifest = builder.BuildDirectoryManifest("/home/mitchell/programming/cold-archiver/test-data/");
 
@@ -32,6 +34,10 @@ public class Program
         
         Console.WriteLine("We created a manifest!");
         Console.WriteLine(manifestJson);
+        
+        backupService.CreateBackupArchive(manifest);
+        
+        Console.WriteLine("Created backup archive!");
     }
     
     /*
@@ -71,7 +77,11 @@ public class Program
      *      * Create manifest builder
      *      * Archiver
      *      * S3 service / uploader
-     * 
+     *
+     *
+     *  Manifest Schema
+     *
+     *  
      */
     
 }

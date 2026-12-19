@@ -5,9 +5,17 @@ namespace ColdArchiver.Models;
 /// <summary>
 /// This is the manifest
 /// </summary>
-public class DirectoryManifest : Dictionary<string, FileManifest>
+public class DirectoryManifest
 {
+    /// <summary>
+    /// Absolute path to the directory
+    /// </summary>
+    public required string Path { get; set; }
     
+    /// <summary>
+    /// The files in the directory (recursive)
+    /// </summary>
+    public required List<FileManifest> Files { get; set; }
 }
 
 public class FileManifest
@@ -24,6 +32,8 @@ public class FileManifest
     public string Sha256Hash { get; set; }
     
     public Instant LastModifiedAt { get; set; }
+
+    public string Path => System.IO.Path.Combine(RelativeDirectory, FileName);
 
     public static FileManifest FromFileMetadata(FileMetadata metadata, string relativeDirectory)
     {

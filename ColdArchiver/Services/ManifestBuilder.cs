@@ -10,7 +10,7 @@ public interface IManifestBuilder
 
 public class ManifestBuilder : IManifestBuilder
 {
-    private const string ColdArchiverMetadataDirectoryName = ".coldarchiver";
+    public const string ColdArchiverMetadataDirectoryName = ".coldarchiver";
     
     /// <summary>
     /// Builds a manifest for the directory at the given path
@@ -27,15 +27,21 @@ public class ManifestBuilder : IManifestBuilder
         var directoryInfo = new DirectoryInfo(directoryPath);
         var files = WalkDirectory(directoryInfo);
 
-        var manifest = new DirectoryManifest();
+        var directoryFiles = new List<FileManifest>();
         foreach (var file in files)
         {
             var fileMetadata = FileUtils.GetFileMetadata(file);
             var relativePath = FileUtils.GetRelativePath(directoryPath, file.FullName);
             var relativeBase = Path.GetDirectoryName(relativePath) ?? string.Empty;
 
-            manifest[relativePath] = FileManifest.FromFileMetadata(fileMetadata, relativeBase);
+            directoryFiles.Add(FileManifest.FromFileMetadata(fileMetadata, relativeBase));
         }
+        
+        var manifest = new DirectoryManifest()
+        {
+            Path = directoryPath,
+            Files = directoryFiles,
+        };
 
         return manifest;
     }
