@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="ColdArchiver.Tests/ColdArchiver.Tests.csproj" />
+  <Project Path="ColdArchiver/ColdArchiver.csproj" />
+</Solution>
