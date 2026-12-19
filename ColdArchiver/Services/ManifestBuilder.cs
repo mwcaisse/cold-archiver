@@ -6,6 +6,8 @@ namespace ColdArchiver.Services;
 public interface IManifestBuilder
 {
     DirectoryManifest BuildDirectoryManifest(string directoryPath);
+
+    IEnumerable<ManifestDifference> DiffManifests(DirectoryManifest original, DirectoryManifest current);
 }
 
 public class ManifestBuilder : IManifestBuilder
@@ -78,5 +80,54 @@ public class ManifestBuilder : IManifestBuilder
                 yield return child;
             }
         }
+    }
+
+    /// <summary>
+    /// Diffs the original manifest against the current. Returns a list of changes that have occured in the current manifest
+    /// </summary>
+    /// <param name="original"></param>
+    /// <param name="current"></param>
+    /// <returns></returns>
+    public IEnumerable<ManifestDifference> DiffManifests(DirectoryManifest original, DirectoryManifest current)
+    {
+        var originalManifestDictionary = original.Files.ToDictionary(x => x.Path, x => x);
+
+        var changes = new List<ManifestDifference>();
+
+        foreach (var file in current.Files)
+        {
+            if (originalManifestDictionary.TryGetValue(file.Path, out var originalManifest))
+            {
+                if (originalManifest.Sha256Hash != file.Sha256Hash)
+                {
+                    changes.Add(new ManifestDifference()
+                    {
+                        Path = file.Path,
+                        Type = ManifestDifferenceType.Modified,
+                    });
+                }
+
+                originalManifestDictionary.Remove(file.Path);
+            }
+            else
+            {
+                changes.Add(new ManifestDifference()
+                {
+                    Path = file.Path,
+                    Type = ManifestDifferenceType.Added
+                });
+            }
+        }
+
+        foreach (var originalFile in originalManifestDictionary.Values)
+        {
+            changes.Add(new ManifestDifference()
+            {
+                Path = originalFile.Path,
+                Type = ManifestDifferenceType.Removed
+            });
+        }
+        
+        return changes;
     }
 }

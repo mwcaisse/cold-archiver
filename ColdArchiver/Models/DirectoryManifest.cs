@@ -47,3 +47,19 @@ public class FileManifest
         };
     }
 }
+
+public enum ManifestDifferenceType
+{
+    Added = 1,
+    Modified = 2,
+    Removed = 3,
+}
+
+public class ManifestDifference
+{
+    
+    public required string Path { get; set; }
+    
+    public required ManifestDifferenceType Type { get; set; }
+    
+}
