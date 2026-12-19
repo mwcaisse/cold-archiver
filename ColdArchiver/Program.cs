@@ -1,4 +1,9 @@
 ﻿
+using ColdArchiver.Services;
+using ColdArchiver.Utils;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+
 namespace ColdArchiver;
 
 public class Program
@@ -6,7 +11,27 @@ public class Program
 
     public static void Main(string[] args)
     {
+        var builder = Host.CreateApplicationBuilder(args);
+
+        builder.Services.AddTransient<IManifestBuilder, ManifestBuilder>();
+
+        using var host = builder.Build();
+
+        Run(host);
+    }
+
+    private static void Run(IHost host)
+    {
+        using var scope = host.Services.CreateScope();
+
+        var builder = scope.ServiceProvider.GetRequiredService<IManifestBuilder>();
+
+        var manifest = builder.BuildDirectoryManifest("/home/mitchell/programming/cold-archiver/test-data/");
+
+        var manifestJson = ColdArchiverJsonSerializer.Serialize(manifest);
         
+        Console.WriteLine("We created a manifest!");
+        Console.WriteLine(manifestJson);
     }
     
     /*
@@ -29,6 +54,7 @@ public class Program
      *              So we need to have a manifest for both each individual backup archive and a manifest
      *                  for all of the backups as a whole
      *
+     *          Need to have a lock on S3, that stops two instances from uploading a backup to the same directory concurrently
      *
      *  We need to be able to restore a backup from scratch
      *      We pull down the base backup from S3, then extract it to target directory
