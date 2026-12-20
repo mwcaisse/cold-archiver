@@ -13,6 +13,10 @@ public class BackupService : IBackupService
 {
     // TODO: Maybe move this constant into ManifestBuilder as well? or consolidate / figure out where these should live
     private const string PreviousBackupManifestFileName = "backup.sqlite";
+    
+    private const string BackupCatalogFileName = "catalog.sqlite";
+    private const string BackupArchiveFileName = "backup.zip";
+    private const string BackupManifestFileName = "backup.sqlite";
 
     private readonly IManifestBuilder _manifestBuilder;
 
@@ -116,5 +120,37 @@ public class BackupService : IBackupService
         ;
 
         return FileUtils.GetFileMetadata(archivePath);
+    }
+
+    private string GetBaseS3PathForBackup()
+    {
+        // TODO: we'll need to populate this at some point 
+        return "backups";
+    }
+
+    private BackupCatalog BuildCatalogForBackup(string backupDirectory, long backupNumber)
+    {
+        var s3Base = GetBaseS3PathForBackup();
+        
+        return new BackupCatalog()
+        {
+            BackupNumber = backupNumber,
+            BackupCatalogDb = new BackupCatalogFile()
+            {
+                LocalPath = Path.Combine(backupDirectory, BackupCatalogFileName),
+                S3Path = Path.Combine(s3Base, $"backup-{backupNumber:D6}-catalog.sqlite")
+            },
+            BackupManifestDb = new BackupCatalogFile()
+            {
+                LocalPath = Path.Combine(backupDirectory, BackupManifestFileName),
+                S3Path = Path.Combine(s3Base, $"backup-{backupNumber:D6}-manifest.sqlite")
+            },
+            BackupArchive = new BackupCatalogFile()
+            {
+                LocalPath = Path.Combine(backupDirectory, BackupArchiveFileName),
+                S3Path = Path.Combine(s3Base, $"backup-{backupNumber:D6}.zip")
+            }
+            
+        };
     }
 }

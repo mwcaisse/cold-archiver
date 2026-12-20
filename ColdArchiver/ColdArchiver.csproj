@@ -26,7 +26,6 @@
     </ItemGroup>
 
     <ItemGroup>
-      <Folder Include="Data\BackupCatalog\Entities\" />
       <Folder Include="Data\BackupCatalog\Migrations\" />
       <Folder Include="Data\BackupManifest\Migrations\" />
     </ItemGroup>

@@ -9,6 +9,11 @@ namespace ColdArchiver.Data.BackupManifest.Entities;
 public class BackupFileState
 {
     
+    public BackupFileState()
+    {
+        Id = Guid.NewGuid();
+    }
+    
     [Key]
     public Guid Id { get; set; }
     
