@@ -22,23 +22,20 @@ public class ManifestBuilderTests
 
             var manifest = new DirectoryManifest()
             {
-                Path = "/opt/test/",
                 Files = new List<FileManifest>()
                 {
                     new FileManifest()
                     {
                         Sha256Hash = Guid.NewGuid().ToString(),
-                        FileName = "picture_1.jpg",
-                        LastModifiedAt = NodaTime.SystemClock.Instance.GetCurrentInstant(),
-                        RelativeDirectory = "",
+                        Path = "picture_1.jpg",
+                        LastModifiedAt = SystemClock.Instance.GetCurrentInstant(),
                         SizeBytes = 10
                     },
                     new FileManifest()
                     {
                         Sha256Hash = Guid.NewGuid().ToString(),
-                        FileName = "picture_2.jpg",
-                        LastModifiedAt = NodaTime.SystemClock.Instance.GetCurrentInstant(),
-                        RelativeDirectory = "",
+                        Path = "picture_2.jpg",
+                        LastModifiedAt = SystemClock.Instance.GetCurrentInstant(),
                         SizeBytes = 10
                     }
                 }
@@ -56,14 +53,12 @@ public class ManifestBuilderTests
 
             var old = new DirectoryManifest()
             {
-                Path = "/opt/test/",
                 Files = [
                     new FileManifest()
                     {
                         Sha256Hash = Guid.NewGuid().ToString(),
-                        FileName = "picture_1.jpg",
+                        Path = "picture_1.jpg",
                         LastModifiedAt = NodaTime.SystemClock.Instance.GetCurrentInstant(),
-                        RelativeDirectory = "",
                         SizeBytes = 10
                     }
                 ]
@@ -71,15 +66,13 @@ public class ManifestBuilderTests
 
             var current = new DirectoryManifest()
             {
-                Path = "/opt/test/",
                 Files =
                 [
                     new FileManifest()
                     {
                         Sha256Hash = Guid.NewGuid().ToString(),
-                        FileName = "picture_1.jpg",
+                        Path = "picture_1.jpg",
                         LastModifiedAt = NodaTime.SystemClock.Instance.GetCurrentInstant(),
-                        RelativeDirectory = "",
                         SizeBytes = 10
                     }
                 ]
@@ -100,14 +93,12 @@ public class ManifestBuilderTests
 
             var old = new DirectoryManifest()
             {
-                Path = "/opt/test/",
                 Files = [
                     new FileManifest()
                     {
                         Sha256Hash = Guid.NewGuid().ToString(),
-                        FileName = "picture_1.jpg",
+                        Path = "picture_1.jpg",
                         LastModifiedAt = NodaTime.SystemClock.Instance.GetCurrentInstant(),
-                        RelativeDirectory = "",
                         SizeBytes = 10
                     }
                 ]
@@ -115,7 +106,6 @@ public class ManifestBuilderTests
 
             var current = new DirectoryManifest()
             {
-                Path = "/opt/test/",
                 Files =
                 [
                 ]
@@ -136,20 +126,17 @@ public class ManifestBuilderTests
 
             var old = new DirectoryManifest()
             {
-                Path = "/opt/test/",
                 Files = [ ]
             };
             
             var current = new DirectoryManifest()
             {
-                Path = "/opt/test/",
                 Files = [
                     new FileManifest()
                     {
                         Sha256Hash = Guid.NewGuid().ToString(),
-                        FileName = "picture_1.jpg",
+                        Path = "picture_1.jpg",
                         LastModifiedAt = NodaTime.SystemClock.Instance.GetCurrentInstant(),
-                        RelativeDirectory = "",
                         SizeBytes = 10
                     }
                 ]

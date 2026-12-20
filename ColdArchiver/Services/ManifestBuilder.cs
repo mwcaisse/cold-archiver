@@ -13,8 +13,10 @@ public interface IManifestBuilder
 
     IEnumerable<ManifestDifference> DiffManifests(DirectoryManifest original, DirectoryManifest current);
 
-    FileMetadata CreateBackupManifestDatabase(DirectoryManifest currentManifest, IEnumerable<ManifestDifference> backupChanges,
+    FileMetadata CreateBackupManifestDatabase(string backupRootPath, long backupNumber, DirectoryManifest currentManifest, IEnumerable<ManifestDifference> backupChanges,
         FileMetadata archiveMetadata);
+
+    PreviousBackupManifest LoadDirectoryManifestFromBackupManifest(string backupManifestPath);
 }
 
 public class ManifestBuilder : IManifestBuilder
@@ -58,7 +60,6 @@ public class ManifestBuilder : IManifestBuilder
         
         var manifest = new DirectoryManifest()
         {
-            Path = directoryPath,
             Files = directoryFiles,
         };
 
@@ -152,19 +153,25 @@ public class ManifestBuilder : IManifestBuilder
     /// <summary>
     ///  Constructs the backup manifest (sql lite database) for the backup
     /// </summary>
+    /// <param name="backupRootPath"></param>
+    /// <param name="backupNumber"></param>
     /// <param name="currentManifest"></param>
     /// <param name="backupChanges"></param>
     /// <param name="archiveMetadata"></param>
-    public FileMetadata CreateBackupManifestDatabase(DirectoryManifest currentManifest, IEnumerable<ManifestDifference> backupChanges, FileMetadata archiveMetadata)
+    public FileMetadata CreateBackupManifestDatabase(
+        string backupRootPath, 
+        long backupNumber,
+        DirectoryManifest currentManifest, 
+        IEnumerable<ManifestDifference> backupChanges, 
+        FileMetadata archiveMetadata)
     {
-        var manifestPath = Path.Combine(currentManifest.Path, ColdArchiverMetadataDirectoryName, "backup.sqlite");
+        var manifestPath = Path.Combine(backupRootPath, ColdArchiverMetadataDirectoryName, "backup.sqlite");
         using var dbContext = CreateDbContextForBackupManifest(manifestPath);
 
         var backupInfo = new BackupInfo()
         {
-            // TODO: Need to figure out how to populate this guy, eventually
-            BackupNumber = 1,
-            PreviousBackupNumber = null,
+            BackupNumber = backupNumber,
+            PreviousBackupNumber = backupNumber == 1 ? null : backupNumber - 1,
             CreationDate = _clock.GetCurrentInstant(),
             ManifestVersion = ManifestVersion,
         };
@@ -211,14 +218,44 @@ public class ManifestBuilder : IManifestBuilder
         return FileUtils.GetFileMetadata(manifestPath);
     }
 
+    public PreviousBackupManifest LoadDirectoryManifestFromBackupManifest(string backupManifestPath)
+    {
+        using var dbContext = CreateDbContextForBackupManifest(backupManifestPath);
+
+        var files = dbContext.BackupFileStates.AsNoTracking().Select(x => new FileManifest()
+        {
+            Path = x.Path,
+            SizeBytes = x.SizeBytes,
+            Sha256Hash = x.Sha256Hash,
+            LastModifiedAt = x.LastModifiedAt,
+        }).ToList();
+
+        var backupInfo = dbContext.BackupInfos.AsNoTracking().SingleOrDefault();
+        if (backupInfo == null)
+        {
+            throw new ColdArchiverException("Invalid backup manifest file. No BackupInfo row!");
+        }
+
+        return new PreviousBackupManifest()
+        {
+            BackupNumber = backupInfo.BackupNumber,
+            DirectoryManifest = new DirectoryManifest()
+            {
+                Files = files,
+            }
+        };
+    }
+
     private BackupManifestDbContext CreateDbContextForBackupManifest(string manifestPath)
     {
         var optionsBuilder = new DbContextOptionsBuilder<BackupManifestDbContext>();
-        optionsBuilder.UseSqlite($"Data Source={manifestPath}");
+        optionsBuilder.UseSqlite($"Data Source={manifestPath};Pooling=False");
         
         var dbContext = new  BackupManifestDbContext(optionsBuilder.Options);
 
         dbContext.Database.Migrate();
+        // Set the journal mode, so we stay a single self-contained .sqlite file
+        dbContext.Database.ExecuteSqlRaw("PRAGMA journal_mode=DELETE;");
         
         return dbContext;
     }
