@@ -10,10 +10,15 @@ public class ManifestBuilderTests
     public class DiffManifestsTests
     {
 
+        private static ManifestBuilder CreateSubject()
+        {
+            return new ManifestBuilder(SystemClock.Instance);
+        }
+
         [Fact]
         public void TestIdenticalManifests__ReturnNoChanges()
         {
-            var subject = new ManifestBuilder();
+            var subject = CreateSubject();
 
             var manifest = new DirectoryManifest()
             {
@@ -47,7 +52,7 @@ public class ManifestBuilderTests
         [Fact]
         public void TestDetectModifiedFiles()
         {
-            var subject = new ManifestBuilder();
+            var subject = CreateSubject();
 
             var old = new DirectoryManifest()
             {
@@ -91,7 +96,7 @@ public class ManifestBuilderTests
         [Fact]
         public void TestDetectDeletedFiles()
         {
-            var subject = new ManifestBuilder();
+            var subject = CreateSubject();
 
             var old = new DirectoryManifest()
             {
@@ -127,7 +132,7 @@ public class ManifestBuilderTests
         [Fact]
         public void TestDetectAddedFiles()
         {
-            var subject = new ManifestBuilder();
+            var subject = CreateSubject();
 
             var old = new DirectoryManifest()
             {

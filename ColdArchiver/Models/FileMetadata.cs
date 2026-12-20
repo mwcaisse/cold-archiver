@@ -4,6 +4,8 @@ namespace ColdArchiver.Models;
 
 public class FileMetadata
 {
+    public string AbsolutePath { get; set; }
+    
     public string FileName { get; set; }
     
     public long SizeBytes { get; set; }

@@ -33,6 +33,7 @@ public static class FileUtils
     {
         return new FileMetadata()
         {
+            AbsolutePath = fileInfo.FullName,
             FileName = fileInfo.Name,
             SizeBytes = fileInfo.Length,
             LastModifiedAt = Instant.FromDateTimeUtc(fileInfo.LastWriteTimeUtc),

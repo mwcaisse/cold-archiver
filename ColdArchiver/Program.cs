@@ -3,6 +3,7 @@ using ColdArchiver.Services;
 using ColdArchiver.Utils;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using NodaTime;
 
 namespace ColdArchiver;
 
@@ -13,6 +14,8 @@ public class Program
     {
         var builder = Host.CreateApplicationBuilder(args);
 
+        builder.Services.AddSingleton<IClock>(SystemClock.Instance);
+        
         builder.Services.AddTransient<IManifestBuilder, ManifestBuilder>();
         builder.Services.AddTransient<IBackupService, BackupService>();
 
@@ -25,19 +28,13 @@ public class Program
     {
         using var scope = host.Services.CreateScope();
 
-        var builder = scope.ServiceProvider.GetRequiredService<IManifestBuilder>();
         var backupService = scope.ServiceProvider.GetRequiredService<IBackupService>();
-
-        var manifest = builder.BuildDirectoryManifest("/home/mitchell/programming/cold-archiver/test-data/");
-
-        var manifestJson = ColdArchiverJsonSerializer.Serialize(manifest);
         
-        Console.WriteLine("We created a manifest!");
-        Console.WriteLine(manifestJson);
+        var res = backupService.PerformBackup("/home/mitchell/programming/cold-archiver/test-data/");
         
-        backupService.CreateBackupArchive(manifest);
-        
-        Console.WriteLine("Created backup archive!");
+        Console.WriteLine("Performed backup!");
+        Console.WriteLine($"Manifest at: {res.ManifestMetadata.AbsolutePath}");
+        Console.WriteLine($"Archive at: {res.ArchiveMetadata.AbsolutePath}");
     }
     
     /*
