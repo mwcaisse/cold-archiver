@@ -1,6 +1,6 @@
 namespace ColdArchiver.Configuration;
 
-public class Configuration
+public class ColdArchiverConfiguration
 {
     public S3Configuration S3 { get; init; }
 }

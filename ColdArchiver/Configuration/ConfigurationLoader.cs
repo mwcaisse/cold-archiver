@@ -10,15 +10,15 @@ public class ConfigurationLoader
 
     private static readonly IDeserializer _deserializer = new DeserializerBuilder().WithNamingConvention(UnderscoredNamingConvention.Instance).Build();
     
-    public static Configuration LoadConfiguration(string? configurationPath = null)
+    public static ColdArchiverConfiguration LoadConfiguration(string? configurationPath = null)
     {
         var yaml = File.ReadAllText(configurationPath ?? DefaultConfigurationPath);
-        return _deserializer.Deserialize<Configuration>(yaml);
+        return _deserializer.Deserialize<ColdArchiverConfiguration>(yaml);
     }
 
-    public static Credentials LoadCredentials(string? credentialsPath = null)
+    public static ColdArchiverCredentials LoadCredentials(string? credentialsPath = null)
     {
         var yaml = File.ReadAllText(credentialsPath ?? DefaultCredentialsPath);
-        return _deserializer.Deserialize<Credentials>(yaml);
+        return _deserializer.Deserialize<ColdArchiverCredentials>(yaml);
     }
 }

@@ -11,7 +11,7 @@ namespace ColdArchiver;
 public class Program
 {
 
-    public static void Main(string[] args)
+    public static async Task Main(string[] args)
     {
         var builder = Host.CreateApplicationBuilder(args);
 
@@ -24,22 +24,26 @@ public class Program
         
         builder.Services.AddSingleton<IClock>(SystemClock.Instance);
         
+        builder.Services.AddTransient<IS3Client, S3Client>();
         builder.Services.AddTransient<IManifestBuilder, ManifestBuilder>();
         builder.Services.AddTransient<IBackupService, BackupService>();
         builder.Services.AddTransient<IBackupCatalogService, BackupCatalogService>();
+        builder.Services.AddTransient<IBackupConfigurationService, BackupConfigurationService>();
         
         using var host = builder.Build();
 
-        Run(host);
+        await RunAsync(host);
     }
 
-    private static void Run(IHost host)
+    private static async Task RunAsync(IHost host)
     {
         using var scope = host.Services.CreateScope();
 
         var backupService = scope.ServiceProvider.GetRequiredService<IBackupService>();
         
-        var res = backupService.PerformBackup("/home/mitchell/programming/cold-archiver/test-data/");
+        // TODO: It would be nice if we could inject all of the user's CLI parameters as a singleton into DI,
+        //      that way each service could just load it up. That should be doable
+        var res = await backupService.PerformBackup("/home/mitchell/programming/cold-archiver/test-data/");
         
         Console.WriteLine("Performed backup!");
         Console.WriteLine($"Manifest at: {res.ManifestMetadata.AbsolutePath}");

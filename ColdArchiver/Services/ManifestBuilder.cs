@@ -84,7 +84,7 @@ public class ManifestBuilder : IManifestBuilder
                 continue;
             }
             
-            if (isRoot && entry.Name.Equals(BackupService.ColdArchiverMetadataDirectoryName, StringComparison.Ordinal))
+            if (isRoot && entry.Name.Equals(Constants.ColdArchiverMetadataDirectoryName, StringComparison.Ordinal))
             {
                 // skip the .coldarchiver metadata directory
                 continue;
