@@ -18,8 +18,8 @@ public class BackupCatalogFile
 
     public void UpdateSizeAndHash(FileMetadata metadata)
     {
-        this.SizeBytes = metadata.SizeBytes;
-        this.Sha256Hash = metadata.Sha256Hash;
+        SizeBytes = metadata.SizeBytes;
+        Sha256Hash = metadata.Sha256Hash;
     }
 }
 

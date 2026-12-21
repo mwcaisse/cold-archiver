@@ -14,22 +14,33 @@ public class BackupService : IBackupService
     // TODO: Maybe move this constant into ManifestBuilder as well? or consolidate / figure out where these should live
     private const string PreviousBackupManifestFileName = "backup.sqlite";
     
+    public const string ColdArchiverMetadataDirectoryName = ".coldarchiver";
+    
     private const string BackupCatalogFileName = "catalog.sqlite";
     private const string BackupArchiveFileName = "backup.zip";
     private const string BackupManifestFileName = "backup.sqlite";
 
     private readonly IManifestBuilder _manifestBuilder;
 
-    public BackupService(IManifestBuilder manifestBuilder)
+    private readonly IBackupCatalogService _backupCatalogService;
+
+    public BackupService(IManifestBuilder manifestBuilder, IBackupCatalogService backupCatalogService)
     {
         _manifestBuilder = manifestBuilder;
+        _backupCatalogService = backupCatalogService;
     }
 
     public BackupResult PerformBackup(string directory)
     {
+        // Ensure the metadata directory exists
+        var metadataDirectory = GetMetadataDirectoryPath(directory);
+        Directory.CreateDirectory(metadataDirectory);
+        
         var manifest = _manifestBuilder.BuildDirectoryManifest(directory);
         var previousManifestExists = PreviousBackupExist(directory);
         var previousBackupManifest = previousManifestExists ? LoadPreviousBackupManifest(directory) : null;
+
+        var catalog = BuildCatalogForBackup(directory, (previousBackupManifest?.BackupNumber ?? 0) + 1);
 
         var originalManifest = previousBackupManifest?.DirectoryManifest ?? new DirectoryManifest()
         {
@@ -46,21 +57,30 @@ public class BackupService : IBackupService
         }
 
         //Check for a previous backup zip as well
-        var previousBackupFilePath = Path.Combine(directory, ManifestBuilder.ColdArchiverMetadataDirectoryName, "backup.zip");
+        var previousBackupFilePath = Path.Combine(directory, ColdArchiverMetadataDirectoryName, "backup.zip");
         if (File.Exists(previousBackupFilePath))
         {
-            // TODO: This shouldn't exist anyway, since once we upload to S3 we'll delete the zip file whne we are done,
+            // TODO: This shouldn't exist anyway, since once we upload to S3 we'll delete the zip file when we are done,
             //  but for now we just leave it there
             File.Delete(previousBackupFilePath);
         }
 
         var manifestDifferences = _manifestBuilder.DiffManifests(originalManifest, manifest).ToList();
-        var backupArchiveMetadata = CreateBackupArchive(directory, manifestDifferences);
-        var backupManifestMetadata = _manifestBuilder.CreateBackupManifestDatabase(directory, 
-            (previousBackupManifest?.BackupNumber ?? 0) + 1,
+        var backupArchiveMetadata = CreateBackupArchive(directory,  catalog.BackupArchive.LocalPath, manifestDifferences);
+        var backupManifestMetadata = _manifestBuilder.CreateBackupManifestDatabase(catalog.BackupManifestDb.LocalPath, 
+            catalog.BackupNumber,
             manifest,
             manifestDifferences, backupArchiveMetadata);
 
+        // Update the catalog with the hash + size of the manifest + backup archive
+        catalog.BackupArchive.UpdateSizeAndHash(backupArchiveMetadata);
+        catalog.BackupManifestDb.UpdateSizeAndHash(backupManifestMetadata);
+
+        var catalogMetadata = _backupCatalogService.UpdateCatalog(catalog);
+        catalog.BackupCatalogDb.UpdateSizeAndHash(catalogMetadata);
+        
+        // TODO: here we upload our stuff to S3
+        
         if (previousManifestExists)
         {
             var previousManifestBackupPath = GetPreviousManifestPath(directory) + ".old";
@@ -74,9 +94,14 @@ public class BackupService : IBackupService
         };
     }
 
+    private string GetMetadataDirectoryPath(string directory)
+    {
+        return Path.Combine(directory, ColdArchiverMetadataDirectoryName);
+    }
+    
     private string GetPreviousManifestPath(string directory)
     {
-        return Path.Combine(directory, ManifestBuilder.ColdArchiverMetadataDirectoryName, PreviousBackupManifestFileName);
+        return Path.Combine(GetMetadataDirectoryPath(directory), PreviousBackupManifestFileName);
     }
 
     private bool PreviousBackupExist(string directory)
@@ -94,14 +119,8 @@ public class BackupService : IBackupService
     /// Given the directory manifest creates an archive of the directory
     /// 
     /// </summary>
-    private FileMetadata CreateBackupArchive(string directoryPath, IEnumerable<ManifestDifference> manifestDifferences)
+    private FileMetadata CreateBackupArchive(string directoryPath, string archivePath, IEnumerable<ManifestDifference> manifestDifferences)
     {
-        var metadataDirectory = Path.Combine(directoryPath, ManifestBuilder.ColdArchiverMetadataDirectoryName);
-        var archivePath = Path.Combine(metadataDirectory, "backup.zip");
-
-        // Ensure the metadata directory exists
-        Directory.CreateDirectory(metadataDirectory);
-
         using (var zip = ZipFile.Open(archivePath, ZipArchiveMode.Create))
         {
             foreach (var entry in manifestDifferences)
@@ -137,20 +156,19 @@ public class BackupService : IBackupService
             BackupNumber = backupNumber,
             BackupCatalogDb = new BackupCatalogFile()
             {
-                LocalPath = Path.Combine(backupDirectory, BackupCatalogFileName),
+                LocalPath = Path.Combine(GetMetadataDirectoryPath(backupDirectory), BackupCatalogFileName),
                 S3Path = Path.Combine(s3Base, $"backup-{backupNumber:D6}-catalog.sqlite")
             },
             BackupManifestDb = new BackupCatalogFile()
             {
-                LocalPath = Path.Combine(backupDirectory, BackupManifestFileName),
+                LocalPath = Path.Combine(GetMetadataDirectoryPath(backupDirectory), BackupManifestFileName),
                 S3Path = Path.Combine(s3Base, $"backup-{backupNumber:D6}-manifest.sqlite")
             },
             BackupArchive = new BackupCatalogFile()
             {
-                LocalPath = Path.Combine(backupDirectory, BackupArchiveFileName),
+                LocalPath = Path.Combine(GetMetadataDirectoryPath(backupDirectory), BackupArchiveFileName),
                 S3Path = Path.Combine(s3Base, $"backup-{backupNumber:D6}.zip")
             }
-            
         };
     }
 }

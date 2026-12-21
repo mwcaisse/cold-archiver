@@ -18,6 +18,7 @@ public class Program
         
         builder.Services.AddTransient<IManifestBuilder, ManifestBuilder>();
         builder.Services.AddTransient<IBackupService, BackupService>();
+        builder.Services.AddTransient<IBackupCatalogService, BackupCatalogService>();
 
         using var host = builder.Build();
 

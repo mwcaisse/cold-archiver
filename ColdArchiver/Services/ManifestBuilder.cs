@@ -13,7 +13,7 @@ public interface IManifestBuilder
 
     IEnumerable<ManifestDifference> DiffManifests(DirectoryManifest original, DirectoryManifest current);
 
-    FileMetadata CreateBackupManifestDatabase(string backupRootPath, long backupNumber, DirectoryManifest currentManifest, IEnumerable<ManifestDifference> backupChanges,
+    FileMetadata CreateBackupManifestDatabase(string backupManifestPath, long backupNumber, DirectoryManifest currentManifest, IEnumerable<ManifestDifference> backupChanges,
         FileMetadata archiveMetadata);
 
     PreviousBackupManifest LoadDirectoryManifestFromBackupManifest(string backupManifestPath);
@@ -28,9 +28,6 @@ public class ManifestBuilder : IManifestBuilder
     {
         _clock = clock;
     }
-    
-    public const string ColdArchiverMetadataDirectoryName = ".coldarchiver";
-
     private const string ManifestVersion = "v1";
     
     /// <summary>
@@ -87,7 +84,7 @@ public class ManifestBuilder : IManifestBuilder
                 continue;
             }
             
-            if (isRoot && entry.Name.Equals(ColdArchiverMetadataDirectoryName, StringComparison.Ordinal))
+            if (isRoot && entry.Name.Equals(BackupService.ColdArchiverMetadataDirectoryName, StringComparison.Ordinal))
             {
                 // skip the .coldarchiver metadata directory
                 continue;
@@ -153,20 +150,19 @@ public class ManifestBuilder : IManifestBuilder
     /// <summary>
     ///  Constructs the backup manifest (sql lite database) for the backup
     /// </summary>
-    /// <param name="backupRootPath"></param>
+    /// <param name="backupManifestPath"></param>
     /// <param name="backupNumber"></param>
     /// <param name="currentManifest"></param>
     /// <param name="backupChanges"></param>
     /// <param name="archiveMetadata"></param>
     public FileMetadata CreateBackupManifestDatabase(
-        string backupRootPath, 
+        string backupManifestPath,
         long backupNumber,
         DirectoryManifest currentManifest, 
         IEnumerable<ManifestDifference> backupChanges, 
         FileMetadata archiveMetadata)
     {
-        var manifestPath = Path.Combine(backupRootPath, ColdArchiverMetadataDirectoryName, "backup.sqlite");
-        using var dbContext = CreateDbContextForBackupManifest(manifestPath);
+        using var dbContext = CreateDbContextForBackupManifest(backupManifestPath);
 
         var backupInfo = new BackupInfo()
         {
@@ -215,7 +211,7 @@ public class ManifestBuilder : IManifestBuilder
         
         dbContext.SaveChanges();
 
-        return FileUtils.GetFileMetadata(manifestPath);
+        return FileUtils.GetFileMetadata(backupManifestPath);
     }
 
     public PreviousBackupManifest LoadDirectoryManifestFromBackupManifest(string backupManifestPath)
@@ -251,7 +247,7 @@ public class ManifestBuilder : IManifestBuilder
         var optionsBuilder = new DbContextOptionsBuilder<BackupManifestDbContext>();
         optionsBuilder.UseSqlite($"Data Source={manifestPath};Pooling=False");
         
-        var dbContext = new  BackupManifestDbContext(optionsBuilder.Options);
+        var dbContext = new BackupManifestDbContext(optionsBuilder.Options);
 
         dbContext.Database.Migrate();
         // Set the journal mode, so we stay a single self-contained .sqlite file
