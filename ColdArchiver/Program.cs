@@ -1,4 +1,5 @@
 ﻿
+using ColdArchiver.Configuration;
 using ColdArchiver.Services;
 using ColdArchiver.Utils;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,12 +15,19 @@ public class Program
     {
         var builder = Host.CreateApplicationBuilder(args);
 
+        // Load up our configuration + credentials
+        var configuration = ConfigurationLoader.LoadConfiguration("config.yaml");
+        var credentials = ConfigurationLoader.LoadCredentials("credentials.yaml");
+        
+        builder.Services.AddSingleton(configuration);
+        builder.Services.AddSingleton(credentials);
+        
         builder.Services.AddSingleton<IClock>(SystemClock.Instance);
         
         builder.Services.AddTransient<IManifestBuilder, ManifestBuilder>();
         builder.Services.AddTransient<IBackupService, BackupService>();
         builder.Services.AddTransient<IBackupCatalogService, BackupCatalogService>();
-
+        
         using var host = builder.Build();
 
         Run(host);
